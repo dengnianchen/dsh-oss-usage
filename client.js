@@ -126,11 +126,11 @@ window.__ModuleLoader__.load({
 [class*='footerActions']:has(.dso-oss-card),[class*='footer-actions']:has(.dso-oss-card){flex-wrap:wrap;align-content:flex-start}
 .dso-oss-head{display:flex;align-items:center;gap:6px;min-width:0}
 .dso-oss-tools{display:flex;align-items:center;flex:none;gap:0}
-.dso-oss-title{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;font-weight:600;letter-spacing:.02em;color:var(--dsw-alias-label-secondary)}
-.dso-oss-stamp{flex:none;font-size:10px;line-height:14px;color:var(--dsw-alias-label-secondary);opacity:.72;font-variant-numeric:tabular-nums}
-.dso-oss-warn{flex:none;display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;color:var(--dsw-alias-state-warn-primary);cursor:default}
-.dso-oss-icon{flex:none;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer}
-.dso-oss-icon:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
+.dso-oss-title{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px;font-weight:640;line-height:18px;color:var(--dsw-alias-label-primary)}
+.dso-oss-stamp{flex:none;font-size:10.5px;line-height:18px;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums}
+.dso-oss-warn{flex:none;display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;color:var(--dsw-alias-state-warn-primary);cursor:default}
+.dso-oss-icon{flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;padding:0;border:0;border-radius:5px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer}
+.dso-oss-icon:hover{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}
 .dso-oss-icon:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
 .dso-oss-icon[data-spin="true"] svg{animation:dso-oss-spin 900ms linear infinite}
 .dso-oss-list{max-height:132px;overflow-y:auto;overscroll-behavior:contain;padding-right:2px}
@@ -377,7 +377,7 @@ window.__ModuleLoader__.load({
           title: `${t('staleTitle')}：${staleNote}`,
           'aria-label': `${t('staleTitle')}: ${staleNote}`,
           role: 'img',
-        }, h('svg', { width: 13, height: 13, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': true }, [
+        }, h('svg', { width: 14, height: 14, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': true }, [
           h('path', {
             key: 'shape',
             d: 'M8 2.4 14.1 13.1H1.9Z',
@@ -403,14 +403,23 @@ window.__ModuleLoader__.load({
             title: t('refresh'),
             'data-spin': spinning ? 'true' : undefined,
             onClick: () => { void load(true) },
-          }, h('svg', { width: 12, height: 12, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': true },
+          }, h('svg', { width: 16, height: 16, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': true }, [
             h('path', {
-              d: 'M13.2 8a5.2 5.2 0 1 1-1.7-3.85M13.2 2.6v3.55h-3.55',
+              key: 'arc',
+              d: 'M13.5 8a5.5 5.5 0 1 1-1.9-4.16',
               stroke: 'currentColor',
-              strokeWidth: 1.5,
+              strokeWidth: 1.6,
+              strokeLinecap: 'round',
+            }),
+            h('path', {
+              key: 'tip',
+              d: 'M13.6 1.9v3.1h-3.1',
+              stroke: 'currentColor',
+              strokeWidth: 1.6,
               strokeLinecap: 'round',
               strokeLinejoin: 'round',
-            }))),
+            }),
+          ])),
           h('button', {
             key: 'settings',
             type: 'button',
@@ -418,14 +427,19 @@ window.__ModuleLoader__.load({
             'aria-label': t('openSettings'),
             title: t('openSettings'),
             onClick: () => { openSettings() },
-          }, h('svg', { width: 12, height: 12, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': true }, [
-            h('circle', { key: 'hub', cx: 8, cy: 8, r: 2.5, stroke: 'currentColor', strokeWidth: 1.5 }),
+          }, h('svg', { width: 14, height: 14, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': true }, [
             h('path', {
-              key: 'teeth',
-              d: 'M8 4.7V3.1M8 11.3v1.6M4.7 8H3.1M11.3 8h1.6M10.33 5.67l1.13-1.13M10.33 10.33l1.13 1.13M5.67 10.33l-1.13 1.13M5.67 5.67L4.54 4.54',
+              key: 'hub',
+              d: 'M8 10.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4Z',
               stroke: 'currentColor',
-              strokeWidth: 1.5,
-              strokeLinecap: 'round',
+              strokeWidth: 1.4,
+            }),
+            h('path', {
+              key: 'cog',
+              d: 'M13.1 9.6a1.1 1.1 0 0 0 .22 1.21l.04.04a1.33 1.33 0 1 1-1.88 1.88l-.04-.04a1.1 1.1 0 0 0-1.21-.22 1.1 1.1 0 0 0-.67 1.01v.11a1.33 1.33 0 1 1-2.66 0v-.06a1.1 1.1 0 0 0-.72-1.01 1.1 1.1 0 0 0-1.21.22l-.04.04a1.33 1.33 0 1 1-1.88-1.88l.04-.04a1.1 1.1 0 0 0 .22-1.21 1.1 1.1 0 0 0-1.01-.67h-.11a1.33 1.33 0 1 1 0-2.66h.06a1.1 1.1 0 0 0 1.01-.72 1.1 1.1 0 0 0-.22-1.21l-.04-.04a1.33 1.33 0 1 1 1.88-1.88l.04.04a1.1 1.1 0 0 0 1.21.22h.05a1.1 1.1 0 0 0 .67-1.01v-.11a1.33 1.33 0 1 1 2.66 0v.06a1.1 1.1 0 0 0 .67 1.01 1.1 1.1 0 0 0 1.21-.22l.04-.04a1.33 1.33 0 1 1 1.88 1.88l-.04.04a1.1 1.1 0 0 0-.22 1.21v.05a1.1 1.1 0 0 0 1.01.67h.11a1.33 1.33 0 1 1 0 2.66h-.06a1.1 1.1 0 0 0-1.01.67Z',
+              stroke: 'currentColor',
+              strokeWidth: 1.2,
+              strokeLinejoin: 'round',
             }),
           ])),
         ]),

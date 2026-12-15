@@ -141,6 +141,12 @@ check('controls share one group', card.includes('class="dso-oss-tools"'))
 // Side padding matches the sidebar's other rows (8px column inset + 12px row padding).
 check('row-aligned side padding', /padding:8px 12px 11px/.test(card), card.slice(card.indexOf('.dso-oss-card'), card.indexOf('.dso-oss-card') + 200))
 check('tool group has no gap', /\.dso-oss-tools\{[^}]*gap:0/.test(card), card.match(/\.dso-oss-tools\{[^}]*\}/g))
+// Header matches the sibling sidebar block: 11.5px/640 title, 10.5px stamp, 20px icon buttons.
+check('title typography', /\.dso-oss-title\{[^}]*font-size:11\.5px;font-weight:640/.test(card), card.match(/\.dso-oss-title\{[^}]*\}/g))
+check('stamp typography', /\.dso-oss-stamp\{[^}]*font-size:10\.5px/.test(card))
+check('icon hit area 20px', /\.dso-oss-icon\{[^}]*width:20px;height:20px/.test(card))
+check('refresh icon is 16px', card.includes('width="16" height="16"') && card.includes('M13.5 8a5.5 5.5 0 1 1-1.9-4.16'))
+check('gear icon is 14px', card.includes('width="14" height="14"') && card.includes('M8 10.2a2.2 2.2 0 1 0 0-4.4'))
 
 const failedCard = renderCard({ phase: 'ready', data: { ok: false, error: 'HTTP 502', accounts: [] }, error: undefined })
 check('no-data failure text', failedCard.includes('接口不可用') && failedCard.includes('HTTP 502'), failedCard.slice(-300))
