@@ -28,15 +28,21 @@ dsh plugin --profile web install github:dengnianchen/dsh-oss-usage#v0.1.0-alpha.
 
 ## 配置
 
-`cordis.patch.yml` 里这一行的 `config`：
+装在 **设置 → OSS 用量** 里改即可：`endpoint` 与 `refreshMs` 会写进 profile 的
+override 行（`~/.dsh/profiles/<profile>/cordis.patch.yml`），保存后该条目重载生效。
 
 ```yaml
-endpoint: http://s-20261029134631-tghmw.ailab-integrate.pjh-service.org.cn/oss-usage
-refreshMs: 30000   # 卡片轮询间隔，5000–3600000
-timeoutMs: 20000   # 单次请求超时，2000–120000
+- id: oss-usage
+  name: '@dyapple/dsh-oss-usage'
+  config:
+    endpoint: http://s-20261029134631-tghmw.ailab-integrate.pjh-service.org.cn/oss-usage
+    refreshMs: 30000   # 5000–3600000
 ```
 
-`endpoint` 与 `refreshMs` 也可以直接在 **设置 → OSS 用量** 里改（写入 profile override，随后重载该条目）；`timeoutMs` 仍留在 `cordis.patch.yml`。
+包内 patch 故意不带 `config`：一旦带上，compose 后首个命中的仍是那行 insert，
+配置编辑器写入的 override 会被判定为「被覆盖」而拒绝保存。默认值都在
+`index.js`（`endpoint` 同上面的聚合地址、`refreshMs: 30000`、`timeoutMs: 20000`），
+所以不配任何 YAML 也能跑；想用 YAML 固定某个值时，按上面的行自己写。
 
 ## 端点返回格式
 
@@ -74,6 +80,12 @@ npm run check
 
 改完先装进沙箱（独立 `DSH_HOME`、端口 3098）联调，**不要为了验证重启主 DSH**；发版后才用上面的 tag 规格装进主 DSH。
 
+沙箱里用 `dsh plugin --profile web install <目录>` 装（或 `pnpm add link:…`）就够，
+**不要**再往沙箱的 `cordis.patch.yml` 里手写一条同名 `insert`：包内 patch 已经插入
+这一行，重复 insert 会让配置编辑器认为该行被覆盖，设置页保存报
+`Configuration for "oss-usage" is overridden by a home patch or command-line overlay`。
+`dsh plugin install` 之后也别忘了把它加进 `dsh.profile.bundles`。
+
 ## 版本
 
-- `0.1.0-alpha.1` — 首个版本：从 test 工作区迁入本仓库，包名改为 `@dyapple/dsh-oss-usage`；侧栏区块改为无框 + 上分隔线，右上角加设置入口。
+- `0.1.0-alpha.1` — 首个版本：从 test 工作区迁入本仓库，包名改为 `@dyapple/dsh-oss-usage`；侧栏区块改为无框 + 上分隔线，右上角加设置入口；设置写入改用 handler 路由，包内 patch 不再固定 config。
