@@ -21,7 +21,7 @@
 ## 安装
 
 ```sh
-dsh plugin --profile web install github:dengnianchen/dsh-oss-usage#v0.1.0-alpha.1
+dsh plugin --profile web install github:dengnianchen/dsh-oss-usage#v0.1.0-alpha.2
 ```
 
 或在 Web GUI 的 **Plugins** 页添加。**首次安装**（新包名）需要重启宿主；之后同包名升级通常热生效。
@@ -62,10 +62,14 @@ override 行（`~/.dsh/profiles/<profile>/cordis.patch.yml`），保存后该条
 ## 实现要点
 
 - `index.js`（Host）：读取端点、归一化、缓存 3 秒内的重复请求（多个客户端 + 手动刷新合并成一次），注册两条同源路由：
+  两条路由同源围栏一致（拒绝跨站、Origin≠Host）；设置路由是 handler（要 POST），用量路由是 resource（只读）。
   - `GET /api/oss-usage/quota[?force=1]` — 用量快照；
   - `GET|POST /api/oss-usage/settings` — 读/写端点与间隔（写走 profile 配置编辑器）。
   - 两条路由都做同源围栏：拒绝跨站请求、Origin 与 Host 不一致的请求。
 - `client.js`（Client）：注册 `sidebar.footer.action`（侧栏区块，order 10）与 `settings.section`（设置页，order 60）两个槽位；客户端模块 id 与包名一致（`@dyapple/dsh-oss-usage`）。
+- 这一行**没有声明 `Config` schema**（因此插件列表的配置页是空的）：取值在 `normalizeConfig` 里归一化，
+  非法 YAML 值退回默认值，设置页提交的地址与间隔在写盘前也由 Host 校验。要加 schema 就得引入
+  `@deepseek-ai/schemastery` 依赖，而开发期 link 安装不会装被 link 包的依赖，所以保持零依赖。
 - 打开设置页用的是设置外壳自己注册在 `sidebar.settings` 槽位上的 store（外壳没有对外提供「打开设置」的服务），调用它的 `openSection('oss-usage')`；拿不到时退回 `open()`，再不行退回设置命令的快捷键。
 
 ## 开发
@@ -88,4 +92,5 @@ npm run check
 
 ## 版本
 
+- `0.1.0-alpha.2` — 左右留白加宽到与侧栏其它行一致（8px 列内边距 + 12px 行内边距），刷新与设置按钮之间不再留空隙。
 - `0.1.0-alpha.1` — 首个版本：从 test 工作区迁入本仓库，包名改为 `@dyapple/dsh-oss-usage`；侧栏区块改为无框 + 上分隔线，右上角加设置入口；设置写入改用 handler 路由，包内 patch 不再固定 config。

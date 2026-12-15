@@ -113,12 +113,13 @@ window.__ModuleLoader__.load({
 
     /** Card chrome: no frame — the block is separated from the session list above by one hairline. */
     const CARD_CSS = `
-.dso-oss-card{display:flex;flex:0 0 100%;flex-direction:column;gap:6px;box-sizing:border-box;width:100%;min-width:0;margin:0;padding:8px 2px 6px;border-top:0.5px solid var(--dsw-alias-border-l2);color:var(--dsw-alias-label-secondary);font-size:12px;line-height:16px}
+.dso-oss-card{display:flex;flex:0 0 100%;flex-direction:column;gap:6px;box-sizing:border-box;width:100%;min-width:0;margin:0;padding:8px 12px 6px;border-top:0.5px solid var(--dsw-alias-border-l2);color:var(--dsw-alias-label-secondary);font-size:12px;line-height:16px}
 /* The footer-action row is a flex row without wrapping, so a second block in
    the same row would squeeze this one to half width. Wrap only while this
    block is mounted, leaving the row's own layout untouched otherwise. */
 [class*='footerActions']:has(.dso-oss-card),[class*='footer-actions']:has(.dso-oss-card){flex-wrap:wrap;align-content:flex-start}
 .dso-oss-head{display:flex;align-items:center;gap:6px;min-width:0}
+.dso-oss-tools{display:flex;align-items:center;flex:none;gap:0}
 .dso-oss-title{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;font-weight:600;letter-spacing:.02em;color:var(--dsw-alias-label-secondary)}
 .dso-oss-stamp{flex:none;font-size:10px;line-height:14px;color:var(--dsw-alias-label-secondary);opacity:.72;font-variant-numeric:tabular-nums}
 .dso-oss-icon{flex:none;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer}
@@ -351,39 +352,41 @@ window.__ModuleLoader__.load({
       const head = h('div', { className: 'dso-oss-head', key: 'head' }, [
         h('span', { className: 'dso-oss-title', key: 'title' }, t('title')),
         h('span', { className: 'dso-oss-stamp', key: 'stamp' }, stamp),
-        h('button', {
-          key: 'refresh',
-          type: 'button',
-          className: 'dso-oss-icon',
-          'aria-label': t('refresh'),
-          title: t('refresh'),
-          'data-spin': spinning ? 'true' : undefined,
-          onClick: () => { void load(true) },
-        }, h('svg', { width: 12, height: 12, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': true },
-          h('path', {
-            d: 'M13.2 8a5.2 5.2 0 1 1-1.7-3.85M13.2 2.6v3.55h-3.55',
-            stroke: 'currentColor',
-            strokeWidth: 1.5,
-            strokeLinecap: 'round',
-            strokeLinejoin: 'round',
-          }))),
-        h('button', {
-          key: 'settings',
-          type: 'button',
-          className: 'dso-oss-icon',
-          'aria-label': t('openSettings'),
-          title: t('openSettings'),
-          onClick: () => { openSettings() },
-        }, h('svg', { width: 12, height: 12, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': true }, [
-          h('circle', { key: 'hub', cx: 8, cy: 8, r: 2.5, stroke: 'currentColor', strokeWidth: 1.5 }),
-          h('path', {
-            key: 'teeth',
-            d: 'M8 4.7V3.1M8 11.3v1.6M4.7 8H3.1M11.3 8h1.6M10.33 5.67l1.13-1.13M10.33 10.33l1.13 1.13M5.67 10.33l-1.13 1.13M5.67 5.67L4.54 4.54',
-            stroke: 'currentColor',
-            strokeWidth: 1.5,
-            strokeLinecap: 'round',
-          }),
-        ])),
+        h('div', { className: 'dso-oss-tools', key: 'tools' }, [
+          h('button', {
+            key: 'refresh',
+            type: 'button',
+            className: 'dso-oss-icon',
+            'aria-label': t('refresh'),
+            title: t('refresh'),
+            'data-spin': spinning ? 'true' : undefined,
+            onClick: () => { void load(true) },
+          }, h('svg', { width: 12, height: 12, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': true },
+            h('path', {
+              d: 'M13.2 8a5.2 5.2 0 1 1-1.7-3.85M13.2 2.6v3.55h-3.55',
+              stroke: 'currentColor',
+              strokeWidth: 1.5,
+              strokeLinecap: 'round',
+              strokeLinejoin: 'round',
+            }))),
+          h('button', {
+            key: 'settings',
+            type: 'button',
+            className: 'dso-oss-icon',
+            'aria-label': t('openSettings'),
+            title: t('openSettings'),
+            onClick: () => { openSettings() },
+          }, h('svg', { width: 12, height: 12, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': true }, [
+            h('circle', { key: 'hub', cx: 8, cy: 8, r: 2.5, stroke: 'currentColor', strokeWidth: 1.5 }),
+            h('path', {
+              key: 'teeth',
+              d: 'M8 4.7V3.1M8 11.3v1.6M4.7 8H3.1M11.3 8h1.6M10.33 5.67l1.13-1.13M10.33 10.33l1.13 1.13M5.67 10.33l-1.13 1.13M5.67 5.67L4.54 4.54',
+              stroke: 'currentColor',
+              strokeWidth: 1.5,
+              strokeLinecap: 'round',
+            }),
+          ])),
+        ]),
       ])
 
       let body = null
