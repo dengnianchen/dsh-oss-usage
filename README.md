@@ -21,7 +21,7 @@
 ## 安装
 
 ```sh
-dsh plugin --profile web install github:dengnianchen/dsh-oss-usage#v0.1.0-beta.1
+dsh plugin --profile web install github:dengnianchen/dsh-oss-usage#v0.1.0-beta.2
 ```
 
 或在 Web GUI 的 **Plugins** 页添加。**首次安装**（新包名）需要重启宿主；之后同包名升级通常热生效。
@@ -92,6 +92,7 @@ npm run check
 
 ## 版本
 
+- `0.1.0-beta.2` — 读取超时不再把界面变成报错：保留上次成功的数字，只在标题行显示一个琥珀色警告角标（悬停看原因）；单个账户失败时该行同样保留旧数值。
 - `0.1.0-beta.1` — 进入 beta：功能与版面收敛，设置页可改端点与刷新间隔，卡片与设置页数据同源；无已知阻塞问题。
 - `0.1.0-alpha.3` — 区块底部留白 6px → 11px，与下方区块拉开距离。
 - `0.1.0-alpha.2` — 左右留白加宽到与侧栏其它行一致（8px 列内边距 + 12px 行内边距），刷新与设置按钮之间不再留空隙。
