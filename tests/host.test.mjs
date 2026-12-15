@@ -92,8 +92,41 @@ apply({
   }),
 }, { endpoint: DEFAULT_ENDPOINT, refreshMs: 30000, timeoutMs: 20000 })
 check('two routes registered', routes.has('/api/oss-usage/quota') && routes.has('/api/oss-usage/settings'), [...routes.keys()])
+// A resource route only answers GET/HEAD, so the writable one must be a handler.
+check('quota route is a resource', typeof routes.get('/api/oss-usage/quota')?.resource === 'function')
+check('settings route is a handler',
+  typeof routes.get('/api/oss-usage/settings')?.handler === 'function'
+  && routes.get('/api/oss-usage/settings')?.resource === undefined)
 
 const headers = { 'sec-fetch-site': 'same-origin', host: '127.0.0.1:3080' }
+
+/** Minimal IncomingMessage stand-in. */
+function nodeRequest({ method = 'GET', headers: requestHeaders = {}, body } = {}) {
+  const chunks = body === undefined ? [] : [Buffer.from(body, 'utf8')]
+  return {
+    method,
+    headers: requestHeaders,
+    async *[Symbol.asyncIterator]() { for (const chunk of chunks) yield chunk },
+  }
+}
+
+/** Minimal ServerResponse stand-in. */
+function nodeResponse() {
+  const state = { status: 0, headers: {}, payload: '' }
+  return {
+    state,
+    writeHead(status, responseHeaders) { state.status = status; Object.assign(state.headers, responseHeaders ?? {}) },
+    end(payload) { state.payload = payload ?? '' },
+    json() { return JSON.parse(state.payload) },
+  }
+}
+
+/** Call the settings handler like the carrier would. */
+async function callSettings(options) {
+  const response = nodeResponse()
+  await routes.get('/api/oss-usage/settings').handler(nodeRequest({ headers, ...options }), response)
+  return { status: response.state.status, body: response.json() }
+}
 const quota = await routes.get('/api/oss-usage/quota').resource(new Request('http://127.0.0.1:3080/api/oss-usage/quota', { headers }))
 const live = await quota.json()
 if (live.ok === true && Array.isArray(live.accounts) && live.accounts.length > 0) {
@@ -104,26 +137,37 @@ if (live.ok === true && Array.isArray(live.accounts) && live.accounts.length > 0
   skip('live totals present', 'endpoint unreachable')
 }
 
-const settingsBody = await (await routes.get('/api/oss-usage/settings').resource(
-  new Request('http://127.0.0.1:3080/api/oss-usage/settings', { headers }),
-)).json()
-check('settings GET', settingsBody.ok && settingsBody.endpoint === DEFAULT_ENDPOINT && settingsBody.writable === true, JSON.stringify(settingsBody))
+const settingsGet = await callSettings()
+check('settings GET', settingsGet.body.ok && settingsGet.body.endpoint === DEFAULT_ENDPOINT && settingsGet.body.writable === true, JSON.stringify(settingsGet.body))
 
-const post = await routes.get('/api/oss-usage/settings').resource(new Request('http://127.0.0.1:3080/api/oss-usage/settings', {
+const post = await callSettings({
   method: 'POST',
   headers: { ...headers, 'content-type': 'application/json' },
   body: JSON.stringify({ endpoint: 'http://example.com/oss-usage', refreshMs: 60000 }),
-}))
-const postBody = await post.json()
-check('settings POST saves', post.status === 200 && postBody.ok && edits.length === 1 && edits[0].endpoint === 'http://example.com/oss-usage', JSON.stringify(postBody))
+})
+check('settings POST saves', post.status === 200 && post.body.ok && edits.length === 1 && edits[0].endpoint === 'http://example.com/oss-usage', JSON.stringify(post.body))
 check('POST merges row config', edits[0].refreshMs === 60000)
 
-const bad = await routes.get('/api/oss-usage/settings').resource(new Request('http://127.0.0.1:3080/api/oss-usage/settings', {
+const bad = await callSettings({
   method: 'POST',
   headers: { ...headers, 'content-type': 'application/json' },
   body: JSON.stringify({ endpoint: 'ftp://nope' }),
-}))
+})
 check('rejects non-http endpoint', bad.status === 400, bad.status)
+
+const malformed = await callSettings({
+  method: 'POST',
+  headers: { ...headers, 'content-type': 'application/json' },
+  body: '{not json',
+})
+check('rejects malformed body', malformed.status === 400, malformed.status)
+
+const oversized = await callSettings({
+  method: 'POST',
+  headers: { ...headers, 'content-type': 'application/json' },
+  body: JSON.stringify({ endpoint: 'http://example.com/x', pad: 'x'.repeat(9000) }),
+})
+check('rejects oversized body', oversized.status === 400, oversized.status)
 
 const cross = await routes.get('/api/oss-usage/quota').resource(
   new Request('http://127.0.0.1:3080/api/oss-usage/quota', { headers: { 'sec-fetch-site': 'cross-site' } }),

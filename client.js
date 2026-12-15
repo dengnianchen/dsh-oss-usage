@@ -113,7 +113,11 @@ window.__ModuleLoader__.load({
 
     /** Card chrome: no frame — the block is separated from the session list above by one hairline. */
     const CARD_CSS = `
-.dso-oss-card{display:flex;flex:1 1 100%;flex-direction:column;gap:6px;box-sizing:border-box;width:100%;min-width:0;margin:0;padding:8px 2px 6px;border-top:0.5px solid var(--dsw-alias-border-l2);color:var(--dsw-alias-label-secondary);font-size:12px;line-height:16px}
+.dso-oss-card{display:flex;flex:0 0 100%;flex-direction:column;gap:6px;box-sizing:border-box;width:100%;min-width:0;margin:0;padding:8px 2px 6px;border-top:0.5px solid var(--dsw-alias-border-l2);color:var(--dsw-alias-label-secondary);font-size:12px;line-height:16px}
+/* The footer-action row is a flex row without wrapping, so a second block in
+   the same row would squeeze this one to half width. Wrap only while this
+   block is mounted, leaving the row's own layout untouched otherwise. */
+[class*='footerActions']:has(.dso-oss-card),[class*='footer-actions']:has(.dso-oss-card){flex-wrap:wrap;align-content:flex-start}
 .dso-oss-head{display:flex;align-items:center;gap:6px;min-width:0}
 .dso-oss-title{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;font-weight:600;letter-spacing:.02em;color:var(--dsw-alias-label-secondary)}
 .dso-oss-stamp{flex:none;font-size:10px;line-height:14px;color:var(--dsw-alias-label-secondary);opacity:.72;font-variant-numeric:tabular-nums}
@@ -607,9 +611,12 @@ window.__ModuleLoader__.load({
       return () => {
         try {
           for (const entry of ctx.slots.entriesOfSlot('sidebar.settings')) {
-            const handle = entry?.options?.store
-            if (handle === undefined) continue
-            const instance = typeof handle.create === 'function' ? handle.create() : handle
+            // The ledger keeps the registered store on the entry itself; the
+            // `options` copy is the JSON-safe projection and carries no handle.
+            const declaration = entry?.store ?? entry?.options?.store
+            if (declaration === undefined) continue
+            const handle = typeof declaration === 'function' ? declaration() : declaration
+            const instance = typeof handle?.create === 'function' ? handle.create() : handle
             const actions = instance?.actions
             if (actions === undefined) continue
             if (typeof actions.openSection === 'function') {

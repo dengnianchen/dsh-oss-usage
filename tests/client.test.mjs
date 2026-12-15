@@ -221,14 +221,21 @@ function openerFor(entries) {
   return options.inject().openSettings
 }
 
-openerFor([{ options: { store: { create: () => ({ actions: { openSection: id => opened.push(id), open: () => opened.push('open') } }) } } }])()
-openerFor([{ options: { store: { getSnapshot: () => ({}), actions: { openSection: id => opened.push(id) } } } }])()
-openerFor([{ options: { store: { create: () => ({ actions: { open: () => opened.push('open-only') } }) } } }])()
-openerFor([])()
+// The shell registers a handle whose create() returns the live instance; the
+// ledger exposes it as `entry.store` (top level), while `entry.options` is the
+// JSON-safe projection and carries no handle at all.
+openerFor([{ store: { create: () => ({ actions: { openSection: id => opened.push(id), open: () => opened.push('open') } }) } }])()
+openerFor([{ store: { getSnapshot: () => ({}), actions: { openSection: id => opened.push(id) } } }])()
+openerFor([{ store: { create: () => ({ actions: { open: () => opened.push('open-only') } }) } }])()
+openerFor([{ store: () => ({ actions: { openSection: id => opened.push(id) } }) }])()
+openerFor([{ options: { store: { create: () => ({ actions: { openSection: id => opened.push(id) } }) } } }])()
+openerFor([{ options: { id: 'sidebar.settings' } }])()
 check('opener selects the oss-usage section', opened[0] === 'oss-usage', JSON.stringify(opened))
 check('opener handles a direct instance', opened[1] === 'oss-usage', JSON.stringify(opened))
 check('opener falls back to plain open', opened[2] === 'open-only', JSON.stringify(opened))
-check('opener never throws without a shell', opened.length === 3, JSON.stringify(opened))
+check('opener calls a store factory', opened[3] === 'oss-usage', JSON.stringify(opened))
+check('opener tolerates entry.options.store', opened[4] === 'oss-usage', JSON.stringify(opened))
+check('opener never throws without a handle', opened.length === 5, JSON.stringify(opened))
 
 // --- registrations ---
 const { registrations, locales } = applyPlugin(reactWithStates([]))
