@@ -140,7 +140,8 @@ check('two icon buttons', (card.match(/class="dso-oss-icon"/g) ?? []).length ===
 check('controls share one group', card.includes('class="dso-oss-tools"'))
 // Side padding matches the sidebar's other rows (8px column inset + 12px row padding).
 check('row-aligned side padding', /padding:8px 12px 11px/.test(card), card.slice(card.indexOf('.dso-oss-card'), card.indexOf('.dso-oss-card') + 200))
-check('tool group has no gap', /\.dso-oss-tools\{[^}]*gap:0/.test(card), card.match(/\.dso-oss-tools\{[^}]*\}/g))
+// Same column as the sibling block: 2px between buttons, pulled 2px right to match its padding.
+check('tools match sibling spacing', /\.dso-oss-tools\{[^}]*gap:2px;margin-right:-2px/.test(card), card.match(/\.dso-oss-tools\{[^}]*\}/g))
 // Header matches the sibling sidebar block: 11.5px/640 title, 10.5px stamp, 20px icon buttons.
 check('title typography', /\.dso-oss-title\{[^}]*font-size:11\.5px;font-weight:640/.test(card), card.match(/\.dso-oss-title\{[^}]*\}/g))
 check('stamp typography', /\.dso-oss-stamp\{[^}]*font-size:10\.5px/.test(card))
@@ -160,9 +161,9 @@ const staleCard = renderCard({
 check('stale keeps every row', (staleCard.match(/class="dsoq-row"/g) ?? []).length === 3, (staleCard.match(/class="dsoq-row"/g) ?? []).length)
 check('stale keeps the numbers', staleCard.includes('10.3 TB / 100 TB'))
 check('stale keeps the last-good stamp', staleCard.includes('更新于 13:43'))
-check('stale shows one badge', (staleCard.match(/class="dso-oss-warn"/g) ?? []).length === 1)
-check('badge is a warning triangle', staleCard.includes('d="M8 2.4 14.1 13.1H1.9Z"') && staleCard.includes('d="M8 6.3v3.3"'))
-check('badge is not a filled disc', !/\.dso-oss-warn\{[^}]*border-radius:50%/.test(staleCard))
+check('stale dots amber', staleCard.includes('class="dso-oss-dot" data-tone="warn"'), staleCard.match(/class="dso-oss-dot"[^>]*/g))
+check('fresh dot is green', card.includes('class="dso-oss-dot" data-tone="success"'), card.match(/class="dso-oss-dot"[^>]*/g))
+check('triangle is gone', !staleCard.includes('dso-oss-warn') && !staleCard.includes('M8 2.4 14.1 13.1H1.9Z'))
 check('badge carries the reason', staleCard.includes('The operation was aborted due to timeout'))
 check('stale hides the error line', !staleCard.includes('接口不可用'))
 
