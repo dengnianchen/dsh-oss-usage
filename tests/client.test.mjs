@@ -139,7 +139,7 @@ check('settings after refresh', card.indexOf('aria-label="打开 OSS 用量设�
 check('two icon buttons', (card.match(/class="dso-oss-icon"/g) ?? []).length === 2)
 check('controls share one group', card.includes('class="dso-oss-tools"'))
 // Side padding matches the sidebar's other rows (8px column inset + 12px row padding).
-check('row-aligned side padding', /padding:8px 12px 6px/.test(card), card.slice(card.indexOf('.dso-oss-card'), card.indexOf('.dso-oss-card') + 200))
+check('row-aligned side padding', /padding:8px 12px 11px/.test(card), card.slice(card.indexOf('.dso-oss-card'), card.indexOf('.dso-oss-card') + 200))
 check('tool group has no gap', /\.dso-oss-tools\{[^}]*gap:0/.test(card), card.match(/\.dso-oss-tools\{[^}]*\}/g))
 
 const failedCard = renderCard({ phase: 'ready', data: { ok: false, error: 'HTTP 502', accounts: [] }, error: undefined })

@@ -113,7 +113,7 @@ window.__ModuleLoader__.load({
 
     /** Card chrome: no frame — the block is separated from the session list above by one hairline. */
     const CARD_CSS = `
-.dso-oss-card{display:flex;flex:0 0 100%;flex-direction:column;gap:6px;box-sizing:border-box;width:100%;min-width:0;margin:0;padding:8px 12px 6px;border-top:0.5px solid var(--dsw-alias-border-l2);color:var(--dsw-alias-label-secondary);font-size:12px;line-height:16px}
+.dso-oss-card{display:flex;flex:0 0 100%;flex-direction:column;gap:6px;box-sizing:border-box;width:100%;min-width:0;margin:0;padding:8px 12px 11px;border-top:0.5px solid var(--dsw-alias-border-l2);color:var(--dsw-alias-label-secondary);font-size:12px;line-height:16px}
 /* The footer-action row is a flex row without wrapping, so a second block in
    the same row would squeeze this one to half width. Wrap only while this
    block is mounted, leaving the row's own layout untouched otherwise. */
