@@ -21,7 +21,7 @@
 ## 安装
 
 ```sh
-dsh plugin --profile web install github:dengnianchen/dsh-oss-usage#v0.1.0-alpha.1
+dsh plugin --profile web install github:dengnianchen/dsh-oss-usage#v0.1.0-alpha.2
 ```
 
 或在 Web GUI 的 **Plugins** 页添加。**首次安装**（新包名）需要重启宿主；之后同包名升级通常热生效。
@@ -92,4 +92,5 @@ npm run check
 
 ## 版本
 
+- `0.1.0-alpha.2` — 左右留白加宽到与侧栏其它行一致（8px 列内边距 + 12px 行内边距），刷新与设置按钮之间不再留空隙。
 - `0.1.0-alpha.1` — 首个版本：从 test 工作区迁入本仓库，包名改为 `@dyapple/dsh-oss-usage`；侧栏区块改为无框 + 上分隔线，右上角加设置入口；设置写入改用 handler 路由，包内 patch 不再固定 config。
