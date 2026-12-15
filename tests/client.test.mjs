@@ -143,7 +143,30 @@ check('row-aligned side padding', /padding:8px 12px 11px/.test(card), card.slice
 check('tool group has no gap', /\.dso-oss-tools\{[^}]*gap:0/.test(card), card.match(/\.dso-oss-tools\{[^}]*\}/g))
 
 const failedCard = renderCard({ phase: 'ready', data: { ok: false, error: 'HTTP 502', accounts: [] }, error: undefined })
-check('endpoint failure text', failedCard.includes('接口不可用') && failedCard.includes('HTTP 502'), failedCard.slice(-300))
+check('no-data failure text', failedCard.includes('接口不可用') && failedCard.includes('HTTP 502'), failedCard.slice(-300))
+
+// A stale payload keeps its rows and adds one warning badge instead of an error screen.
+const staleCard = renderCard({
+  phase: 'ready',
+  data: { ...aggregate, ok: false, stale: true, error: 'The operation was aborted due to timeout' },
+  error: undefined,
+})
+check('stale keeps every row', (staleCard.match(/class="dsoq-row"/g) ?? []).length === 3, (staleCard.match(/class="dsoq-row"/g) ?? []).length)
+check('stale keeps the numbers', staleCard.includes('10.3 TB / 100 TB'))
+check('stale keeps the last-good stamp', staleCard.includes('更新于 13:43'))
+check('stale shows one badge', (staleCard.match(/class="dso-oss-warn"/g) ?? []).length === 1)
+check('badge carries the reason', staleCard.includes('The operation was aborted due to timeout'))
+check('stale hides the error line', !staleCard.includes('接口不可用'))
+
+// A single account that failed keeps its last numbers, flagged inline.
+const staleRowCard = renderCard({
+  phase: 'ready',
+  data: { ok: true, accounts: [{ id: 'datafrontier', label: 'datafrontier', totalGB: 102400, usedGB: 91867.07, availableGB: 10532.93, percent: 89.7, stale: true, error: 'proxy timeout' }] },
+  error: undefined,
+})
+check('stale row keeps numbers', staleRowCard.includes('10.3 TB / 100 TB') && !staleRowCard.includes('读取失败'))
+check('stale row marks itself', staleRowCard.includes('data-stale="true"') && staleRowCard.includes('dsoq-warn'))
+check('stale row keeps the reason', staleRowCard.includes('proxy timeout'))
 
 const errorRow = renderCard({ phase: 'ready', data: { ok: true, accounts: [{ id: 'broken', label: 'broken', error: 'proxy timeout' }] }, error: undefined })
 check('per-account error row', errorRow.includes('读取失败') && errorRow.includes('proxy timeout'), errorRow.slice(-300))

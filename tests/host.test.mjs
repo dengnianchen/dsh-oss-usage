@@ -179,6 +179,65 @@ const wrongMethod = await routes.get('/api/oss-usage/quota').resource(
 )
 check('quota rejects other methods', wrongMethod.status === 405)
 
+// 7. A timed-out read keeps the last good numbers and flags the payload.
+{
+  const original = globalThis.fetch
+  const payload = JSON.stringify({
+    ok: true, updated_at: '2026-12-01T13:43:08+08:00',
+    accounts: {
+      alpha: { account: 'alpha', total_gb: 100, used_gb: 40, available_gb: 60, used_percent: 40, ok: true },
+      beta: { account: 'beta', total_gb: 200, used_gb: 150, available_gb: 50, used_percent: 75, ok: true },
+    },
+  })
+  const failing = []
+  const routes = new Map()
+  const stubRoutes = () => routes
+  globalThis.fetch = async () => {
+    if (failing.length === 0) return new Response(payload, { status: 200 })
+    if (failing[0] === 'timeout') throw Object.assign(new Error('The operation was aborted due to timeout'), { name: 'TimeoutError' })
+    return new Response(JSON.stringify({
+      accounts: {
+        alpha: { account: 'alpha', total_gb: 100, used_gb: 45, available_gb: 55, used_percent: 45, ok: true },
+        beta: { account: 'beta', ok: false, error: 'proxy timeout' },
+      },
+    }), { status: 200 })
+  }
+  apply({
+    fiber: { entry: { options: { id: 'oss-usage' } } },
+    get: () => undefined,
+    inject: (names, callback) => callback({
+      webServer: { register: route => { stubRoutes().set(route.path, route); return () => routes.delete(route.path) } },
+      effect: effect => { const dispose = effect(); return () => { if (typeof dispose === 'function') dispose() } },
+    }),
+  }, { endpoint: 'http://stub.example/oss-usage', refreshMs: 30000, timeoutMs: 20000 })
+
+  const read = async (query) => (await routes.get('/api/oss-usage/quota').resource(
+    new Request(`http://127.0.0.1:3080/api/oss-usage/quota${query ?? ''}`, { headers }),
+  )).json()
+
+  const first = await read()
+  check('stub first read ok', first.ok === true && first.accounts.length === 2, JSON.stringify(first).slice(0, 200))
+
+  failing.push('timeout')
+  const timedOut = await read('?force=1')
+  check('timeout keeps accounts', timedOut.ok === false && timedOut.stale === true && timedOut.accounts.length === 2, JSON.stringify(timedOut).slice(0, 300))
+  check('timeout keeps numbers', timedOut.accounts[0].totalGB === 100 && timedOut.accounts[0].usedGB === 40, JSON.stringify(timedOut.accounts[0]))
+  check('timeout marks rows stale', timedOut.accounts.every(row => row.stale === true))
+  check('timeout keeps totals and stamp', timedOut.totals?.usedGB === 190 && timedOut.updatedAt === '2026-12-01T13:43:08+08:00', JSON.stringify(timedOut.totals))
+  check('timeout carries the reason', String(timedOut.error).includes('timeout'))
+
+  failing.push('partial')
+  failing.shift()
+  const partial = await read('?force=1')
+  const alpha = partial.accounts.find(row => row.id === 'alpha')
+  const beta = partial.accounts.find(row => row.id === 'beta')
+  check('partial read keeps the working account', alpha.stale !== true && alpha.usedGB === 45, JSON.stringify(alpha))
+  check('partial read refills the failed account', beta.stale === true && beta.usedGB === 150 && beta.totalGB === 200, JSON.stringify(beta))
+  check('partial read stays ok', partial.ok === true && partial.stale !== true)
+
+  globalThis.fetch = original
+}
+
 for (const [name, ok] of checks) console.log(ok === 'skip' ? `SKIP ${name}` : ok ? 'PASS ' + name : 'FAIL ' + name)
 const failures = checks.filter(([, ok]) => ok === false).length
 console.log(failures === 0 ? `ALL PASS (${checks.length})` : `${failures} FAILURES of ${checks.length}`)

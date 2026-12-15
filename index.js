@@ -460,13 +460,63 @@ function errorText(error) {
 }
 
 /**
+ * Keep the last good numbers per account so one slow or failing sub-endpoint
+ * does not blank its row: a row that came back without numbers is refilled from
+ * memory and flagged stale.
+ * @param {object[]} accounts - freshly parsed rows. @param {Map<string, object>} memory - last good rows by id.
+ * @returns {{ rows: object[], memory: Map<string, object> }} rows to publish and the updated memory.
+ */
+function rememberAccounts(accounts, memory) {
+  const next = new Map(memory)
+  const rows = accounts.map((account) => {
+    const hasNumbers = typeof account.totalGB === 'number' || typeof account.usedGB === 'number'
+    if (hasNumbers) {
+      if (account.error === undefined || account.error === null) next.set(account.id, account)
+      return account
+    }
+    const known = next.get(account.id)
+    if (known === undefined) return account
+    return {
+      ...known,
+      id: account.id,
+      label: account.label ?? known.label,
+      url: account.url ?? known.url,
+      stale: true,
+      error: account.error ?? 'latest read failed',
+    }
+  })
+  return { rows, memory: next }
+}
+
+/**
+ * Answer a failed read with the last good snapshot, marked stale, so the card
+ * keeps its numbers and only shows a warning instead of an error screen.
+ * @param {object} base - endpoint, fetch time and refresh interval.
+ * @param {{ error: string, detail?: string }} failure - why the read failed.
+ * @param {object | undefined} lastGood - the last successful payload, if any.
+ * @returns {object} payload the client can still render.
+ */
+function withLastGood(base, failure, lastGood) {
+  const accounts = Array.isArray(lastGood?.accounts) ? lastGood.accounts.map(row => ({ ...row, stale: true })) : []
+  return {
+    ...base,
+    ...failure,
+    ok: false,
+    stale: true,
+    accounts,
+    ...(lastGood?.totals === undefined ? {} : { totals: lastGood.totals }),
+    ...(lastGood?.updatedAt === undefined ? {} : { updatedAt: lastGood.updatedAt }),
+  }
+}
+
+/**
  * Activate the Host half: fetch the aggregation endpoint and serve the routes.
  * @param {import('@deepseek-ai/cordis').Context} ctx - Host plugin context.
  * @param {unknown} config - the patch row's config (`endpoint`, `refreshMs`, `timeoutMs`).
  */
 export function apply(ctx, config) {
   const settings = normalizeConfig(config)
-  const cache = { at: 0, payload: undefined, inflight: undefined }
+  const cache = { at: 0, payload: undefined, inflight: undefined, accounts: new Map() }
 
   /** @param {boolean} force - bypass the short cache (manual refresh). @returns {Promise<object>} snapshot. */
   const snapshot = async (force) => {
@@ -474,23 +524,27 @@ export function apply(ctx, config) {
     if (!force && cache.payload !== undefined && at - cache.at < MIN_FETCH_INTERVAL_MS) return cache.payload
     if (cache.inflight !== undefined) return cache.inflight
     const task = (async () => {
-      const base = { endpoint: settings.endpoint, fetchedAt: new Date().toISOString() }
+      const base = { endpoint: settings.endpoint, fetchedAt: new Date().toISOString(), refreshMs: settings.refreshMs }
+      /** A failed read still answers with the last good numbers, flagged stale. */
+      const fallback = (error, detail) => withLastGood(base, detail === undefined ? { error } : { error, detail }, cache.payload)
       try {
         const response = await fetch(settings.endpoint, {
           signal: AbortSignal.timeout(settings.timeoutMs),
           headers: { accept: 'application/json, text/plain, */*', 'cache-control': 'no-cache' },
         })
         const text = await response.text()
-        if (!response.ok) {
-          return { ok: false, ...base, error: `HTTP ${response.status}`, detail: text.trim().slice(0, 200), accounts: [], totals: undefined }
-        }
+        if (!response.ok) return fallback(`HTTP ${response.status}`, text.trim().slice(0, 200))
         const parsed = parseSnapshot(text)
-        if (!parsed.ok) {
-          return { ok: false, ...base, error: parsed.error, detail: parsed.detail ?? text.trim().slice(0, 200), accounts: [], totals: undefined }
-        }
-        return { ok: true, ...base, accounts: parsed.accounts, totals: parsed.totals, updatedAt: parsed.updatedAt, refreshMs: settings.refreshMs }
+        if (!parsed.ok) return fallback(parsed.error, parsed.detail ?? text.trim().slice(0, 200))
+        const remembered = rememberAccounts(parsed.accounts, cache.accounts)
+        const accounts = remembered.rows
+        const payload = { ok: true, ...base, accounts, totals: sumAccounts(accounts), updatedAt: parsed.updatedAt }
+        cache.accounts = remembered.memory
+        return payload
       } catch (error) {
-        return { ok: false, ...base, error: errorText(error), accounts: [], totals: undefined, refreshMs: settings.refreshMs }
+        // An aborted request is the common case here: upstream quotas are slow and
+        // time out. Keep the numbers on screen and let the caller show a warning.
+        return fallback(errorText(error))
       }
     })()
     cache.inflight = task

@@ -59,6 +59,8 @@ window.__ModuleLoader__.load({
       previewFailed: '端点读取失败',
       totalsLine: '合计 剩余 {free} / {total}',
       refreshing: '读取中…',
+      staleTitle: '数据可能过期',
+      staleRow: '读取超时，显示上次数据',
     }
 
     const en = {
@@ -92,6 +94,8 @@ window.__ModuleLoader__.load({
       previewFailed: 'The endpoint could not be read',
       totalsLine: 'Free {free} / {total}',
       refreshing: 'Reading…',
+      staleTitle: 'Data may be stale',
+      staleRow: 'Read timed out; showing the previous numbers',
     }
 
     /** Shared quota-row styles (card and Settings preview). */
@@ -104,6 +108,8 @@ window.__ModuleLoader__.load({
 .dsoq-amount[data-level="warn"]{color:var(--dsw-alias-state-warn-primary)}
 .dsoq-amount[data-level="high"],.dsoq-amount[data-level="error"]{color:var(--dsw-alias-state-error-primary)}
 .dsoq-amount[data-level="error"]{font-size:10px}
+.dsoq-amount[data-stale="true"]{opacity:.7}
+.dsoq-warn{flex:none;font-size:12px;line-height:16px;color:var(--dsw-alias-state-warn-primary)}
 .dsoq-track{position:relative;height:3px;border-radius:999px;overflow:hidden;background:color-mix(in srgb, var(--dsw-alias-label-secondary) 20%, transparent)}
 .dsoq-fill{height:100%;border-radius:inherit;background:var(--dsw-alias-brand-primary);transition:width 320ms ease}
 .dsoq-fill[data-level="warn"]{background:var(--dsw-alias-state-warn-primary)}
@@ -122,6 +128,7 @@ window.__ModuleLoader__.load({
 .dso-oss-tools{display:flex;align-items:center;flex:none;gap:0}
 .dso-oss-title{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;font-weight:600;letter-spacing:.02em;color:var(--dsw-alias-label-secondary)}
 .dso-oss-stamp{flex:none;font-size:10px;line-height:14px;color:var(--dsw-alias-label-secondary);opacity:.72;font-variant-numeric:tabular-nums}
+.dso-oss-warn{flex:none;display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;border-radius:50%;background:var(--dsw-alias-state-warn-primary);color:var(--dsw-alias-label-primary-foreground);font-size:9px;font-weight:700;line-height:1;cursor:default}
 .dso-oss-icon{flex:none;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer}
 .dso-oss-icon:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
 .dso-oss-icon:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
@@ -238,7 +245,9 @@ window.__ModuleLoader__.load({
 
     /** One quota row: name, free / total, and the used-share bar. @param {object} props - row and translate. @returns {object} row element. */
     function QuotaRow({ row, t }) {
-      if (typeof row.error === 'string' && row.error !== '') {
+      // A stale row still has the last good numbers: show them and mark it,
+      // rather than replacing a working readout with an error line.
+      if (typeof row.error === 'string' && row.error !== '' && row.stale !== true) {
         return h('div', { className: 'dsoq-row', title: `${row.label ?? row.id}: ${row.error}` }, [
           h('div', { className: 'dsoq-line', key: 'line' }, [
             h('span', { className: 'dsoq-name', key: 'name' }, row.label ?? row.id),
@@ -257,12 +266,14 @@ window.__ModuleLoader__.load({
         ? row.availableGB
         : used === undefined || total === undefined ? undefined : Math.max(total - used, 0)
       const level = levelOf(percent)
+      const stale = row.stale === true && typeof row.error === 'string' && row.error !== ''
       const title = `${t('remaining')} ${formatSize(remaining)} / ${t('quota')} ${formatSize(total)} · ${t('used')} ${formatSize(used)}${
-        percent === undefined ? '' : ` · ${percent.toFixed(1)}%`}`
-      return h('div', { className: 'dsoq-row', title }, [
+        percent === undefined ? '' : ` · ${percent.toFixed(1)}%`}${stale ? ` · ${t('staleRow')}: ${row.error}` : ''}`
+      return h('div', { className: 'dsoq-row', title, 'data-stale': stale ? 'true' : undefined }, [
         h('div', { className: 'dsoq-line', key: 'line' }, [
           h('span', { className: 'dsoq-name', key: 'name' }, row.label ?? row.id),
-          h('span', { className: 'dsoq-amount', key: 'amount', 'data-level': level }, amountLabel(remaining, total)),
+          stale ? h('span', { key: 'warn', className: 'dsoq-warn', 'aria-label': t('staleRow') }, '•') : null,
+          h('span', { className: 'dsoq-amount', key: 'amount', 'data-level': level, 'data-stale': stale ? 'true' : undefined }, amountLabel(remaining, total)),
         ]),
         h('div', {
           className: 'dsoq-track',
@@ -288,6 +299,7 @@ window.__ModuleLoader__.load({
       const controllerRef = React.useRef(undefined)
       const timerRef = React.useRef(undefined)
       const aliveRef = React.useRef(true)
+      const remembered = React.useRef({ accounts: [], updatedAt: undefined })
 
       const load = React.useCallback(async (force) => {
         controllerRef.current?.abort()
@@ -340,18 +352,32 @@ window.__ModuleLoader__.load({
       if (!wide) return null
 
       const data = state.data
-      const accounts = data !== undefined && Array.isArray(data.accounts) ? data.accounts : []
-      const stamp = state.phase === 'loading' && data === undefined
-        ? t('loading')
-        : data !== undefined && data.updatedAt !== undefined
-          ? t('updated', { time: clockOf(data.updatedAt) })
-          : data !== undefined && data.fetchedAt !== undefined
-            ? t('updated', { time: clockOf(data.fetchedAt) })
-            : t('unavailable')
+      const fresh = data !== undefined && Array.isArray(data.accounts) ? data.accounts : []
+      // Hold the last read that had rows: a failed read (upstream timeout, host
+      // restart) keeps the numbers on screen instead of blanking the block.
+      if (fresh.length > 0) {
+        remembered.current = { accounts: fresh, updatedAt: data.updatedAt ?? data.fetchedAt }
+      }
+      const accounts = fresh.length > 0 ? fresh : remembered.current.accounts
+      const shownAt = fresh.length > 0 ? data.updatedAt ?? data.fetchedAt : remembered.current.updatedAt
+      const stale = accounts.length > 0 && data !== undefined && (data.ok === false || data.stale === true)
+      const staleNote = stale ? String(data.error ?? t('staleTitle')) : undefined
+      const stamp = shownAt !== undefined
+        ? t('updated', { time: clockOf(shownAt) })
+        : state.phase === 'loading'
+          ? t('loading')
+          : t('unavailable')
 
       const head = h('div', { className: 'dso-oss-head', key: 'head' }, [
         h('span', { className: 'dso-oss-title', key: 'title' }, t('title')),
         h('span', { className: 'dso-oss-stamp', key: 'stamp' }, stamp),
+        staleNote === undefined ? null : h('span', {
+          key: 'warn',
+          className: 'dso-oss-warn',
+          title: `${t('staleTitle')}：${staleNote}`,
+          'aria-label': `${t('staleTitle')}: ${staleNote}`,
+          role: 'img',
+        }, '!'),
         h('div', { className: 'dso-oss-tools', key: 'tools' }, [
           h('button', {
             key: 'refresh',
