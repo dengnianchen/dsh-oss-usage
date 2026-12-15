@@ -21,7 +21,7 @@
 ## 安装
 
 ```sh
-dsh plugin --profile web install github:dengnianchen/dsh-oss-usage#v0.1.0-beta.4
+dsh plugin --profile web install github:dengnianchen/dsh-oss-usage#v0.1.0-beta.5
 ```
 
 或在 Web GUI 的 **Plugins** 页添加。**首次安装**（新包名）需要重启宿主；之后同包名升级通常热生效。
@@ -92,6 +92,7 @@ npm run check
 
 ## 版本
 
+- `0.1.0-beta.5` — 标题前加状态圆点（正常绿 / 超时琥珀 / 无数据红），替代原来的三角警告；右侧时间戳与两个图标与「端砚墨点」同列（按钮间距 2px，右缘外扩 2px）。
 - `0.1.0-beta.4` — 标题行对齐「端砚墨点」区块：标题 11.5px/640 主色、时间戳 10.5px 次色、按钮 20px、刷新 16px 细描边、齿轮 14px 同款图形。
 - `0.1.0-beta.3` — 超时警告角标从琥珀色圆点改为琥珀色三角形（描边三角 + 感叹号）。
 - `0.1.0-beta.2` — 读取超时不再把界面变成报错：保留上次成功的数字，只在标题行显示一个琥珀色警告角标（悬停看原因）；单个账户失败时该行同样保留旧数值。

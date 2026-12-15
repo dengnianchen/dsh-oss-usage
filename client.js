@@ -59,6 +59,7 @@ window.__ModuleLoader__.load({
       previewFailed: '端点读取失败',
       totalsLine: '合计 剩余 {free} / {total}',
       refreshing: '读取中…',
+      freshTitle: '数据最新',
       staleTitle: '数据可能过期',
       staleRow: '读取超时，显示上次数据',
     }
@@ -94,6 +95,7 @@ window.__ModuleLoader__.load({
       previewFailed: 'The endpoint could not be read',
       totalsLine: 'Free {free} / {total}',
       refreshing: 'Reading…',
+      freshTitle: 'Up to date',
       staleTitle: 'Data may be stale',
       staleRow: 'Read timed out; showing the previous numbers',
     }
@@ -125,10 +127,13 @@ window.__ModuleLoader__.load({
    block is mounted, leaving the row's own layout untouched otherwise. */
 [class*='footerActions']:has(.dso-oss-card),[class*='footer-actions']:has(.dso-oss-card){flex-wrap:wrap;align-content:flex-start}
 .dso-oss-head{display:flex;align-items:center;gap:6px;min-width:0}
-.dso-oss-tools{display:flex;align-items:center;flex:none;gap:0}
+.dso-oss-tools{display:flex;align-items:center;flex:none;gap:2px;margin-right:-2px}
 .dso-oss-title{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px;font-weight:640;line-height:18px;color:var(--dsw-alias-label-primary)}
 .dso-oss-stamp{flex:none;font-size:10.5px;line-height:18px;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums}
-.dso-oss-warn{flex:none;display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;color:var(--dsw-alias-state-warn-primary);cursor:default}
+.dso-oss-dot{flex:none;width:6px;height:6px;border-radius:50%;background:var(--dsw-alias-state-success-primary);cursor:default}
+.dso-oss-dot[data-tone="warn"]{background:var(--dsw-alias-state-warn-primary)}
+.dso-oss-dot[data-tone="error"]{background:var(--dsw-alias-state-error-primary)}
+.dso-oss-dot[data-tone="idle"]{background:var(--dsw-alias-state-idle-primary)}
 .dso-oss-icon{flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;padding:0;border:0;border-radius:5px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer}
 .dso-oss-icon:hover{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}
 .dso-oss-icon:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
@@ -368,32 +373,28 @@ window.__ModuleLoader__.load({
           ? t('loading')
           : t('unavailable')
 
+      // One status dot, like the sibling block: green while the read is fresh,
+      // amber when it timed out and the numbers are stale, red with no data.
+      const dotTone = accounts.length === 0
+        ? (state.phase === 'loading' ? 'idle' : 'error')
+        : stale ? 'warn' : 'success'
+      const dotNote = accounts.length === 0
+        ? (state.phase === 'loading'
+          ? t('loading')
+          : `${t('unavailable')}${typeof data?.error === 'string' ? `: ${data.error}` : state.error !== undefined ? `: ${state.error}` : ''}`)
+        : stale ? `${t('staleTitle')}：${staleNote}` : t('freshTitle')
+
       const head = h('div', { className: 'dso-oss-head', key: 'head' }, [
+        h('span', {
+          key: 'dot',
+          className: 'dso-oss-dot',
+          'data-tone': dotTone,
+          title: dotNote,
+          'aria-label': dotNote,
+          role: 'img',
+        }),
         h('span', { className: 'dso-oss-title', key: 'title' }, t('title')),
         h('span', { className: 'dso-oss-stamp', key: 'stamp' }, stamp),
-        staleNote === undefined ? null : h('span', {
-          key: 'warn',
-          className: 'dso-oss-warn',
-          title: `${t('staleTitle')}：${staleNote}`,
-          'aria-label': `${t('staleTitle')}: ${staleNote}`,
-          role: 'img',
-        }, h('svg', { width: 14, height: 14, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': true }, [
-          h('path', {
-            key: 'shape',
-            d: 'M8 2.4 14.1 13.1H1.9Z',
-            stroke: 'currentColor',
-            strokeWidth: 1.4,
-            strokeLinejoin: 'round',
-          }),
-          h('path', {
-            key: 'bang',
-            d: 'M8 6.3v3.3',
-            stroke: 'currentColor',
-            strokeWidth: 1.4,
-            strokeLinecap: 'round',
-          }),
-          h('circle', { key: 'dot', cx: 8, cy: 11.5, r: 0.8, fill: 'currentColor' }),
-        ])),
         h('div', { className: 'dso-oss-tools', key: 'tools' }, [
           h('button', {
             key: 'refresh',
