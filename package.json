@@ -1,6 +1,6 @@
 {
   "name": "@dyapple/dsh-oss-usage",
-  "version": "0.1.0-alpha.3",
+  "version": "0.1.0-beta.1",
   "description": "OSS 对象存储用量：左侧栏底部列出所有 OSS 账户的实时配额（剩余 / 总计），数据端点与刷新间隔可在设置里改。",
   "type": "module",
   "main": "index.js",
