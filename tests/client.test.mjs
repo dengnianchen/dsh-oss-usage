@@ -155,6 +155,8 @@ check('stale keeps every row', (staleCard.match(/class="dsoq-row"/g) ?? []).leng
 check('stale keeps the numbers', staleCard.includes('10.3 TB / 100 TB'))
 check('stale keeps the last-good stamp', staleCard.includes('更新于 13:43'))
 check('stale shows one badge', (staleCard.match(/class="dso-oss-warn"/g) ?? []).length === 1)
+check('badge is a warning triangle', staleCard.includes('d="M8 2.4 14.1 13.1H1.9Z"') && staleCard.includes('d="M8 6.3v3.3"'))
+check('badge is not a filled disc', !/\.dso-oss-warn\{[^}]*border-radius:50%/.test(staleCard))
 check('badge carries the reason', staleCard.includes('The operation was aborted due to timeout'))
 check('stale hides the error line', !staleCard.includes('接口不可用'))
 

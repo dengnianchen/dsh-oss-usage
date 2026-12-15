@@ -128,7 +128,7 @@ window.__ModuleLoader__.load({
 .dso-oss-tools{display:flex;align-items:center;flex:none;gap:0}
 .dso-oss-title{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;font-weight:600;letter-spacing:.02em;color:var(--dsw-alias-label-secondary)}
 .dso-oss-stamp{flex:none;font-size:10px;line-height:14px;color:var(--dsw-alias-label-secondary);opacity:.72;font-variant-numeric:tabular-nums}
-.dso-oss-warn{flex:none;display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;border-radius:50%;background:var(--dsw-alias-state-warn-primary);color:var(--dsw-alias-label-primary-foreground);font-size:9px;font-weight:700;line-height:1;cursor:default}
+.dso-oss-warn{flex:none;display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;color:var(--dsw-alias-state-warn-primary);cursor:default}
 .dso-oss-icon{flex:none;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer}
 .dso-oss-icon:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
 .dso-oss-icon:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
@@ -377,7 +377,23 @@ window.__ModuleLoader__.load({
           title: `${t('staleTitle')}：${staleNote}`,
           'aria-label': `${t('staleTitle')}: ${staleNote}`,
           role: 'img',
-        }, '!'),
+        }, h('svg', { width: 13, height: 13, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': true }, [
+          h('path', {
+            key: 'shape',
+            d: 'M8 2.4 14.1 13.1H1.9Z',
+            stroke: 'currentColor',
+            strokeWidth: 1.4,
+            strokeLinejoin: 'round',
+          }),
+          h('path', {
+            key: 'bang',
+            d: 'M8 6.3v3.3',
+            stroke: 'currentColor',
+            strokeWidth: 1.4,
+            strokeLinecap: 'round',
+          }),
+          h('circle', { key: 'dot', cx: 8, cy: 11.5, r: 0.8, fill: 'currentColor' }),
+        ])),
         h('div', { className: 'dso-oss-tools', key: 'tools' }, [
           h('button', {
             key: 'refresh',
