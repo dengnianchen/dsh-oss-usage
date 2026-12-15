@@ -5,15 +5,17 @@
 # /api/oss-usage/quota and /api/oss-usage/settings. The Client half renders the
 # card above the account row and the Settings → OSS usage page.
 #
-# Tunables (this row's config; the endpoint and interval are also editable in
-# Settings → OSS usage, which persists through the profile config editor):
-#   endpoint: http://…/oss-usage   # aggregation endpoint, or a single-account quota URL
-#   refreshMs: 30000               # Client poll interval, 5000..3600000
-#   timeoutMs: 20000               # per-request budget, 2000..120000
+# This row deliberately ships NO `config`: the endpoint and the refresh interval
+# are edited in Settings → OSS usage, which writes a profile override through
+# the configuration editor. A pinned config here would win over that override
+# and the page could never save. Defaults live in index.js:
+#   endpoint   http://s-20261029134631-tghmw.ailab-integrate.pjh-service.org.cn/oss-usage
+#   refreshMs  30000   (5000..3600000)
+#   timeoutMs  20000   (2000..120000)
+# To pin any of them from YAML instead, add your own row in the profile patch:
+#   - id: oss-usage
+#     name: '@dyapple/dsh-oss-usage'
+#     config: { endpoint: …, refreshMs: 60000, timeoutMs: 20000 }
 - insert:
     - id: oss-usage
       name: '@dyapple/dsh-oss-usage'
-      config:
-        endpoint: http://s-20261029134631-tghmw.ailab-integrate.pjh-service.org.cn/oss-usage
-        refreshMs: 30000
-        timeoutMs: 20000

@@ -379,19 +379,33 @@ function jsonResponse(status, body) {
 }
 
 /**
- * Same-origin fence: the page reads these routes, so a matching Host header and
- * a non-cross-site fetch is the expected shape.
- * @param {Request} request - the HTTP request. @param {readonly string[]} methods - allowed methods. @returns {{ status: number, error: string } | undefined} rejection.
+ * Read one request header from either a Fetch `Request` or an `IncomingMessage`.
+ * @param {object} request - Fetch request or Node request. @param {string} name - lowercase header name. @returns {string | undefined} value.
+ */
+function headerOf(request, name) {
+  if (request.headers !== undefined && typeof request.headers.get === 'function') {
+    const value = request.headers.get(name)
+    return value === null ? undefined : value
+  }
+  const raw = request.headers?.[name]
+  if (Array.isArray(raw)) return raw[0]
+  return typeof raw === 'string' ? raw : undefined
+}
+
+/**
+ * Same-origin fence: the page reads and writes these routes, so a matching Host
+ * header and a non-cross-site request is the expected shape.
+ * @param {object} request - Fetch request or Node request. @param {readonly string[]} methods - allowed methods. @returns {{ status: number, error: string } | undefined} rejection.
  */
 function rejectRequest(request, methods) {
   if (!methods.includes(request.method)) return { status: 405, error: `method not allowed: use ${methods.join(' or ')}` }
-  const site = request.headers.get('sec-fetch-site')
+  const site = headerOf(request, 'sec-fetch-site')
   if (site === 'cross-site' || site === 'same-site') return { status: 403, error: 'cross-site requests are not allowed' }
-  const origin = request.headers.get('origin')
-  if (origin !== null) {
-    const host = request.headers.get('host')
+  const origin = headerOf(request, 'origin')
+  if (origin !== undefined) {
+    const host = headerOf(request, 'host')
     try {
-      if (host === null || new URL(origin).host !== host) return { status: 403, error: 'origin does not match host' }
+      if (host === undefined || new URL(origin).host !== host) return { status: 403, error: 'origin does not match host' }
     } catch {
       return { status: 403, error: 'malformed origin' }
     }
@@ -400,19 +414,40 @@ function rejectRequest(request, methods) {
 }
 
 /**
- * Read a small JSON body.
- * @param {Request} request - the HTTP request. @returns {Promise<Record<string, unknown> | undefined>} body, or undefined when unusable.
+ * Read a small JSON body from a Node request stream.
+ * @param {object} request - `IncomingMessage`-shaped request. @returns {Promise<Record<string, unknown> | undefined>} body, or undefined when unusable.
  */
 async function readJsonBody(request) {
-  const text = await request.text()
-  if (text.length > MAX_CONFIG_BODY_BYTES) return undefined
+  const chunks = []
+  let size = 0
+  for await (const chunk of request) {
+    size += chunk.length
+    if (size > MAX_CONFIG_BODY_BYTES) return undefined
+    chunks.push(chunk)
+  }
+  const text = Buffer.concat(chunks).toString('utf8')
   if (text.trim() === '') return {}
   try {
     const parsed = JSON.parse(text)
-    return parsed !== null && typeof parsed === 'object' ? parsed : undefined
+    return parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : undefined
   } catch {
     return undefined
   }
+}
+
+/**
+ * Answer a Node request with JSON.
+ * @param {import('node:http').ServerResponse} response - the response to own. @param {number} status - HTTP status. @param {unknown} body - JSON payload.
+ */
+function sendJson(response, status, body) {
+  const payload = JSON.stringify(body)
+  response.writeHead(status, {
+    'content-type': 'application/json; charset=utf-8',
+    'cache-control': 'no-store',
+    'referrer-policy': 'no-referrer',
+    'content-length': Buffer.byteLength(payload),
+  })
+  response.end(payload)
 }
 
 /** @param {unknown} error - thrown value. @returns {string} readable message. */
@@ -504,36 +539,53 @@ export function apply(ctx, config) {
     return jsonResponse(200, payload)
   }
 
-  const settingsResource = async (request) => {
+  // A resource route only answers GET/HEAD (the carrier refuses every other
+  // method before the handler runs), so the writable settings route is a plain
+  // handler that owns its own request body and response.
+  const settingsHandler = async (request, response) => {
+    const rejection = rejectRequest(request, ['GET', 'HEAD', 'POST'])
+    if (rejection !== undefined) {
+      sendJson(response, rejection.status, { ok: false, error: rejection.error })
+      return
+    }
     if (request.method === 'GET' || request.method === 'HEAD') {
-      const rejection = rejectRequest(request, ['GET', 'HEAD', 'POST'])
-      if (rejection !== undefined) return jsonResponse(rejection.status, { ok: false, error: rejection.error })
-      const access = writability()
-      return jsonResponse(200, {
+      sendJson(response, 200, {
         ok: true,
         endpoint: settings.endpoint,
         refreshMs: settings.refreshMs,
         timeoutMs: settings.timeoutMs,
         defaultEndpoint: DEFAULT_ENDPOINT,
-        ...access,
+        ...writability(),
       })
+      return
     }
-    const rejection = rejectRequest(request, ['GET', 'POST'])
-    if (rejection !== undefined) return jsonResponse(rejection.status, { ok: false, error: rejection.error })
     const access = writability()
-    if (!access.writable) return jsonResponse(403, { ok: false, error: access.reason ?? 'configuration is read-only here' })
+    if (!access.writable) {
+      sendJson(response, 403, { ok: false, error: access.reason ?? 'configuration is read-only here' })
+      return
+    }
     const body = await readJsonBody(request)
-    if (body === undefined) return jsonResponse(400, { ok: false, error: 'malformed JSON body' })
+    if (body === undefined) {
+      sendJson(response, 400, { ok: false, error: 'malformed JSON body' })
+      return
+    }
     const endpoint = typeof body.endpoint === 'string' ? body.endpoint.trim() : ''
-    if (!/^https?:\/\/\S+$/i.test(endpoint)) return jsonResponse(400, { ok: false, error: 'endpoint must be an http(s) URL' })
-    if (endpoint.length > 500) return jsonResponse(400, { ok: false, error: 'endpoint is too long' })
+    if (!/^https?:\/\/\S+$/i.test(endpoint)) {
+      sendJson(response, 400, { ok: false, error: 'endpoint must be an http(s) URL' })
+      return
+    }
+    if (endpoint.length > 500) {
+      sendJson(response, 400, { ok: false, error: 'endpoint is too long' })
+      return
+    }
     const refreshMs = clampNumber(body.refreshMs, settings.refreshMs, MIN_REFRESH_MS, MAX_REFRESH_MS)
     try {
       await persist({ endpoint, refreshMs })
     } catch (error) {
-      return jsonResponse(409, { ok: false, error: errorText(error) })
+      sendJson(response, 409, { ok: false, error: errorText(error) })
+      return
     }
-    return jsonResponse(200, { ok: true, endpoint, refreshMs, timeoutMs: settings.timeoutMs, defaultEndpoint: DEFAULT_ENDPOINT })
+    sendJson(response, 200, { ok: true, endpoint, refreshMs, timeoutMs: settings.timeoutMs, defaultEndpoint: DEFAULT_ENDPOINT })
   }
 
   ctx.inject(['webServer'], (webCtx) => {
@@ -545,7 +597,7 @@ export function apply(ctx, config) {
     webCtx.effect(() => webCtx.webServer.register({
       kind: 'exact',
       path: SETTINGS_PATH,
-      resource: settingsResource,
+      handler: settingsHandler,
     }), 'oss-usage: settings route')
   })
 }
