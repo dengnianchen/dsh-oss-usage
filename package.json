@@ -1,0 +1,67 @@
+{
+  "name": "@dyapple/dsh-oss-usage",
+  "version": "0.1.0-alpha.1",
+  "description": "OSS 对象存储用量：左侧栏底部列出所有 OSS 账户的实时配额（剩余 / 总计），数据端点与刷新间隔可在设置里改。",
+  "type": "module",
+  "main": "index.js",
+  "icon": "./icon.svg",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "LICENSE",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "check": "node --check index.js && node --check client.js",
+    "test": "node tests/host.test.mjs && node tests/client.test.mjs"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "oss",
+    "object-storage",
+    "quota",
+    "usage",
+    "sidebar"
+  ],
+  "license": "MIT",
+  "author": "Nianchen Deng <dengnianchen@msn.com>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dengnianchen/dsh-oss-usage.git"
+  },
+  "homepage": "https://github.com/dengnianchen/dsh-oss-usage#readme",
+  "bugs": {
+    "url": "https://github.com/dengnianchen/dsh-oss-usage/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-ui-settings"
+      ]
+    }
+  }
+}

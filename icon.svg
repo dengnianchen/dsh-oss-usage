@@ -1,0 +1,11 @@
+<svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="ossUsageBody" x1="8" y1="10" x2="28" y2="27.5" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#69B9FF" />
+      <stop offset="1" stop-color="#324DE2" />
+    </linearGradient>
+  </defs>
+  <path d="M8 11v14c0 1.93 4.48 3.5 10 3.5s10-1.57 10-3.5V11c0 1.93-4.48 3.5-10 3.5S8 12.93 8 11Z" fill="url(#ossUsageBody)" fill-opacity="0.28" />
+  <path d="M8 17.4v7.6c0 1.93 4.48 3.5 10 3.5s10-1.57 10-3.5v-7.6c0 1.93-4.48 3.5-10 3.5s-10-1.57-10-3.5Z" fill="url(#ossUsageBody)" />
+  <path d="M8 11c0 1.93 4.48 3.5 10 3.5s10-1.57 10-3.5" stroke="#324DE2" stroke-opacity="0.55" stroke-width="1.4" stroke-linecap="round" />
+</svg>

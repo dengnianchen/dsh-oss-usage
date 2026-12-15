@@ -1,0 +1,19 @@
+# @dyapple/dsh-oss-usage — live OSS quota card in the sidebar foot + a Settings page.
+#
+# The Host half reads one aggregation endpoint that reports every OSS account,
+# normalizes the payload, and republishes it on the same-origin routes
+# /api/oss-usage/quota and /api/oss-usage/settings. The Client half renders the
+# card above the account row and the Settings → OSS usage page.
+#
+# Tunables (this row's config; the endpoint and interval are also editable in
+# Settings → OSS usage, which persists through the profile config editor):
+#   endpoint: http://…/oss-usage   # aggregation endpoint, or a single-account quota URL
+#   refreshMs: 30000               # Client poll interval, 5000..3600000
+#   timeoutMs: 20000               # per-request budget, 2000..120000
+- insert:
+    - id: oss-usage
+      name: '@dyapple/dsh-oss-usage'
+      config:
+        endpoint: http://s-20261029134631-tghmw.ailab-integrate.pjh-service.org.cn/oss-usage
+        refreshMs: 30000
+        timeoutMs: 20000

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "OSS usage card",
+    "description": "Lists the live quota of every OSS account in a frameless block above the username at the sidebar foot (one top hairline, no frame or rounded corner), and configures its data source under Settings → OSS usage. Each row prints free space against the quota (for example 10.3 TB / 100 TB); the thin bar keeps showing the used share and turns amber at 80% used, red at 90%. Hover a row for free, total, used, and percentage. The two controls at its top right refresh the data and open this plugin's settings page directly. The Host half reads the configured aggregation endpoint (default http://s-20261029134631-tghmw.ailab-integrate.pjh-service.org.cn/oss-usage), normalizes the payload, and republishes it on /api/oss-usage/quota. The Settings page edits that endpoint and the refresh interval, re-reads the new address on save, and previews the accounts it returns. Nothing is written back to storage."
+  }
+}
