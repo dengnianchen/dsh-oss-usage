@@ -1,8 +1,16 @@
 # dsh-oss-usage
 
-在左侧栏底部、用户名上方常驻一段 OSS 用量：列出**所有** OSS 账户的实时配额（剩余 / 总计），进度条按已用比例提示风险；数据来源是一个可配置的聚合端点，改地址和刷新间隔都在 **设置 → OSS 用量** 里。
-
-> 浏览器的页面跑在 DSH 的源上，而 SDOC / xsky 这些配额接口都不发 CORS 头，页面直接 fetch 会被浏览器拦掉。所以真正的读取放在 Host 半边：由宿主进程拉数据、归一化，再用同源路由 `/api/oss-usage/quota` 交给页面。这也让「换一个端点」变成改一处配置的事，而不是改代码。
+> **已停止维护 · 2026-12-21**
+>
+> 本插件的全部功能（侧栏 OSS 用量区块 + **设置 → OSS 用量** 页）已并入
+> [`@dyapple/dsh-rclone`](https://github.com/dengnianchen/dsh-rclone)（rclone 存储插件）。
+> 本仓库不再接收更新，现有版本仍可使用，但不再修复问题；请改用 rclone 插件：
+>
+> ```sh
+> dsh plugin --profile web install github:dengnianchen/dsh-rclone#v0.1.0
+> ```
+>
+> 最后一个版本：`v0.1.0-beta.6`。历史版本与本仓库源码仅作留存。
 
 ## 功能
 
@@ -18,13 +26,15 @@
   - 下方**预览**当前端点返回：账户数、合计剩余 / 总计、逐账户行，以及更新时间——改完端点立刻能看到结果对不对。
 - **容错**：单个账户失败只影响它自己那一行（显示「读取失败」，悬停看原因），整体仍能显示其它账户；端点整体失败时区块里显示状态码或错误摘要。
 
-## 安装
+## 安装（已停止维护）
+
+不再建议新装。功能已并入 [`dsh-rclone`](https://github.com/dengnianchen/dsh-rclone)，请安装它代替：
 
 ```sh
-dsh plugin --profile web install github:dengnianchen/dsh-oss-usage#v0.1.0-beta.5
+dsh plugin --profile web install github:dengnianchen/dsh-rclone#v0.1.0
 ```
 
-或在 Web GUI 的 **Plugins** 页添加。**首次安装**（新包名）需要重启宿主；之后同包名升级通常热生效。
+若只是回看历史版本，最后版本仍是 `github:dengnianchen/dsh-oss-usage#v0.1.0-beta.6`。
 
 ## 配置
 
@@ -92,6 +102,7 @@ npm run check
 
 ## 版本
 
+- `0.1.0-beta.6` — 停止维护标记：README 顶部公告、插件描述注明已并入 `@dyapple/dsh-rclone`；无功能改动。
 - `0.1.0-beta.5` — 标题前加状态圆点（正常绿 / 超时琥珀 / 无数据红），替代原来的三角警告；右侧时间戳与两个图标与「端砚墨点」同列（按钮间距 2px，右缘外扩 2px）。
 - `0.1.0-beta.4` — 标题行对齐「端砚墨点」区块：标题 11.5px/640 主色、时间戳 10.5px 次色、按钮 20px、刷新 16px 细描边、齿轮 14px 同款图形。
 - `0.1.0-beta.3` — 超时警告角标从琥珀色圆点改为琥珀色三角形（描边三角 + 感叹号）。
